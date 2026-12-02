@@ -1,0 +1,110 @@
+@baseUrl = http://localhost:3000
+@eventId = 00000000-0000-4000-8000-000000000000
+@ticketId = 00000000-0000-4000-8000-000000000000
+@benefitId = 00000000-0000-4000-8000-000000000000
+
+### Події
+GET {{baseUrl}}/events HTTP/1.1
+
+### Подія разом із квитками (1:M)
+GET {{baseUrl}}/events/{{eventId}} HTTP/1.1
+
+### Нова подія
+POST {{baseUrl}}/events HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Стендап шоу 2026",
+  "city": "Львів",
+  "startsAt": "2026-12-28T20:00:00+02:00"
+}
+
+### Новий квиток з подією та перевагами (M:N, cascade)
+POST {{baseUrl}}/tickets HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Перший ряд",
+  "price": 650,
+  "venue": "Caribbean Club",
+  "sector": 1,
+  "seatNumber": 4,
+  "eventId": "{{eventId}}",
+  "benefits": ["VIP", "Зустріч з артистом"]
+}
+
+### Квиток із подією та перевагами (relations)
+GET {{baseUrl}}/tickets/{{ticketId}} HTTP/1.1
+
+### Заміна набору переваг
+PATCH {{baseUrl}}/tickets/{{ticketId}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "benefits": ["Fast Track"]
+}
+
+### Усі квитки
+GET {{baseUrl}}/tickets HTTP/1.1
+
+### Фільтр за назвою переваги (QueryBuilder, без урахування регістру)
+GET {{baseUrl}}/tickets?benefit=vip HTTP/1.1
+
+### Фільтр за id переваги
+GET {{baseUrl}}/tickets?benefitId={{benefitId}} HTTP/1.1
+
+### Комбінований фільтр: подія + непродані + максимальна ціна
+GET {{baseUrl}}/tickets?eventId={{eventId}}&isSold=false&maxPrice=1000 HTTP/1.1
+
+### Довідник переваг
+GET {{baseUrl}}/benefits HTTP/1.1
+
+### Перевага разом із квитками
+GET {{baseUrl}}/benefits/{{benefitId}} HTTP/1.1
+
+### Нова перевага
+POST {{baseUrl}}/benefits HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Паркінг",
+  "description": "Місце на парковці біля входу"
+}
+
+### Помилка валідації: порожня назва і дробовий номер місця (400)
+POST {{baseUrl}}/tickets HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "",
+  "price": 300,
+  "venue": "НСК Олімпійський",
+  "sector": 2,
+  "seatNumber": 2.5,
+  "eventId": "{{eventId}}"
+}
+
+### Неіснуюча подія (404)
+POST {{baseUrl}}/tickets HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Фан-зона",
+  "price": 200,
+  "venue": "Арена Львів",
+  "sector": 9,
+  "seatNumber": 1,
+  "eventId": "00000000-0000-4000-8000-000000000000"
+}
+
+### Замовлення квитка
+POST {{baseUrl}}/orders HTTP/1.1
+Content-Type: application/json
+
+{
+  "ticketId": "{{ticketId}}",
+  "customerEmail": "guest@example.com"
+}
+
+### Видалення події: її квитки видаляються каскадно (onDelete: CASCADE)
+DELETE {{baseUrl}}/events/{{eventId}} HTTP/1.1
